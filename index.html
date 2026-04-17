@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoBeta X</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--blue:#2f6bff;--bg:#f5f8ff;--card:#ffffff;--text:#111}
+body{margin:0;font-family:Arial;background:var(--bg);color:var(--text)}
+header{display:flex;justify-content:space-between;padding:15px 20px;background:#fff;border-bottom:1px solid #ddd}
+h1{color:var(--blue)}
+.container{max-width:1200px;margin:auto;padding:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.card{background:var(--card);padding:12px;border-radius:8px;border:1px solid #ddd;cursor:pointer}
+.card:hover{border-color:var(--blue)}
+.price{color:var(--blue)}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:15px}
+.panel{background:#fff;padding:12px;border-radius:8px;border:1px solid #ddd}
+input,select{width:100%;padding:8px;margin-top:6px;border:1px solid #ccc;border-radius:5px}
+button{width:100%;padding:10px;margin-top:8px;background:var(--blue);color:#fff;border:none;border-radius:5px;cursor:pointer}
+.tabs{display:flex;gap:5px}
+.tab{flex:1;padding:6px;text-align:center;border:1px solid #ccc;border-radius:5px;cursor:pointer}
+.active{background:var(--blue);color:#fff}
+.hidden{display:none}
+.ad{background:#eaf0ff;padding:10px;border-radius:6px;margin:10px 0;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>CryptoBeta</h1>
+<div>
+<input id="setBalance" type="number" placeholder="Definir saldo (R$)">
+<button onclick="changeBalance()">Alterar saldo</button>
+</div>
+</header>
+
+<div class="container">
+<h3 id="balance">Saldo: R$ 3900</h3>
+
+<div class="ad">🚀 Invista em Bitcoin hoje! (simulação)</div>
+<div class="ad">📈 Ethereum pode subir 200%! (teste)</div>
+
+<div id="home">
+<div class="cards" id="cards"></div>
+</div>
+
+<div id="trade" class="hidden">
+<button onclick="goHome()">Voltar</button>
+<div class="grid">
+<div class="panel">
+<h3 id="name"></h3>
+<canvas id="chart"></canvas>
+<p id="owned"></p>
+</div>
+
+<div class="panel">
+<div class="tabs">
+<div id="buyTab" class="tab active" onclick="setTab('buy')">Comprar</div>
+<div id="sellTab" class="tab" onclick="setTab('sell')">Vender</div>
+</div>
+
+<div id="buyBox">
+<input id="buyVal" type="number" placeholder="Valor R$">
+<button onclick="buy()">Comprar</button>
+</div>
+
+<div id="sellBox" class="hidden">
+<input id="sellVal" type="number" placeholder="Quantidade">
+<button onclick="sell()">Vender</button>
+</div>
+
+<p id="msg"></p>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+let brl=3900;
+let prices={};
+let wallet={};
+let current='';
+let chart;
+
+const assets=['BTC','ETH','SOL','ADA','XRP','DOGE','DOT','BNB','AVAX','MATIC','LTC','TRX','ATOM','FIL','NEAR','ICP','ETC','XLM','APE','SAND','AAVE','EOS'];
+
+function init(){
+ const c=document.getElementById('cards');
+ assets.forEach(a=>{
+  prices[a]=Math.random()*50000;
+  wallet[a]=0;
+  const div=document.createElement('div');
+  div.className='card';
+  div.innerHTML=`<b>${a}</b><p class='price' id='p_${a}'></p>`;
+  div.onclick=()=>open(a);
+  c.appendChild(div);
+ });
+ updatePrices();
+}
+
+function updatePrices(){
+ assets.forEach(a=>{
+  prices[a]=Math.random()*50000;
+  document.getElementById('p_'+a).innerText='$ '+prices[a].toFixed(2);
+ });
+}
+setInterval(updatePrices,2000);
+
+function changeBalance(){
+ const v=parseFloat(document.getElementById('setBalance').value);
+ if(v>=0){brl=v;updateUI();}
+}
+
+function updateUI(){
+ document.getElementById('balance').innerText='Saldo: R$ '+brl.toFixed(2);
+ document.getElementById('owned').innerText='Você possui: '+wallet[current].toFixed(6);
+}
+
+function open(a){
+ current=a;
+ document.getElementById('home').classList.add('hidden');
+ document.getElementById('trade').classList.remove('hidden');
+ document.getElementById('name').innerText=a;
+ drawChart();
+ updateUI();
+}
+
+function goHome(){
+ document.getElementById('home').classList.remove('hidden');
+ document.getElementById('trade').classList.add('hidden');
+}
+
+function setTab(t){
+ buyTab.classList.toggle('active',t==='buy');
+ sellTab.classList.toggle('active',t==='sell');
+ buyBox.classList.toggle('hidden',t!=='buy');
+ sellBox.classList.toggle('hidden',t!=='sell');
+}
+
+function drawChart(){
+ const data=Array.from({length:20},()=>Math.random()*100);
+ const ctx=document.getElementById('chart').getContext('2d');
+ if(chart)chart.destroy();
+ chart=new Chart(ctx,{type:'line',data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:'#2f6bff'}]}});
+}
+
+function buy(){
+ let v=parseFloat(document.getElementById('buyVal').value);
+ if(v>0 && v<=brl){
+  let qty=v/prices[current];
+  wallet[current]+=qty;
+  brl-=v;
+  updateUI();
+  msg('Compra ok');
+ } else msg('Erro');
+}
+
+function sell(){
+ let q=parseFloat(document.getElementById('sellVal').value);
+ if(q>0 && q<=wallet[current]){
+  let v=q*prices[current];
+  wallet[current]-=q;
+  brl+=v;
+  updateUI();
+  msg('Venda ok');
+ } else msg('Erro na venda');
+}
+
+function msg(t){document.getElementById('msg').innerText=t}
+
+init();
+</script>
+</body>
+</html>
